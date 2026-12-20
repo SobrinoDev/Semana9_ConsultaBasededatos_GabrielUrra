@@ -45,15 +45,14 @@ GRANT CREATE SESSION,
       CREATE TABLE
 TO PRY2205_EFT_DES;
 
-CREATE ROLE PRY2205_ROL_D;   -- Perfil desarrollo -> PRY2205_EFT_DES
-CREATE ROLE PRY2205_ROL_C;   -- Perfil consulta   -> PRY2205_EFT_CON
+CREATE ROLE PRY2205_ROL_D;  
+CREATE ROLE PRY2205_ROL_C;   
 
 GRANT CREATE SESSION TO PRY2205_ROL_C;
 
 GRANT PRY2205_ROL_D TO PRY2205_EFT_DES;
 GRANT PRY2205_ROL_C TO PRY2205_EFT_CON;
 
--- Verificación de privilegios de sistema y roles
 SELECT grantee, privilege
   FROM dba_sys_privs
  WHERE grantee IN ('PRY2205_EFT', 'PRY2205_EFT_DES', 'PRY2205_EFT_CON',
@@ -127,7 +126,6 @@ SELECT TO_NUMBER(TO_CHAR(TO_DATE('&&periodo_proceso', 'MMYYYY'), 'YYYYMM'))
        ROUND(cm.valor_pago_mes + NVL(sa.saldo_anterior, 0))        AS valor_total_pagar_mes,
        ROUND(NVL(tc.cupo_disp_compra, 0) + NVL(tc.cupo_disp_sp_avance, 0)
              + cm.valor_pago_mes)                                  AS cupo_disponible_dp_pago,
-       -- subconsulta escalar: fecha del último pago realizado por la tarjeta
        NVL((SELECT MAX(pm.fecha_pago)
               FROM SYN_PAGO_MENSUAL pm
              WHERE pm.nro_tarjeta   = tc.nro_tarjeta
@@ -145,7 +143,6 @@ SELECT TO_NUMBER(TO_CHAR(TO_DATE('&&periodo_proceso', 'MMYYYY'), 'YYYYMM'))
          GROUP BY ct.nro_tarjeta
         HAVING SUM(ct.valor_cuota) > 0) cm
     ON cm.nro_tarjeta = tc.nro_tarjeta
-  -- subconsulta 2: saldo pendiente del pago mensual del mes anterior
   LEFT JOIN (SELECT pa.nro_tarjeta                   AS nro_tarjeta,
                     SUM(NVL(pa.saldo_por_pagar, 0))  AS saldo_anterior
                FROM SYN_PAGO_MENSUAL pa
@@ -231,7 +228,6 @@ SELECT * FROM VW_INFO_CLIENTE_COMPLETA ORDER BY nro;
 EXPLAIN PLAN FOR SELECT * FROM VW_INFO_CLIENTE_COMPLETA;
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
 
--- 2) Limpieza de índices (re-ejecución)
 BEGIN EXECUTE IMMEDIATE 'DROP INDEX IDX_TARJETA_NUMRUN';    EXCEPTION WHEN OTHERS THEN NULL; END;
 /
 BEGIN EXECUTE IMMEDIATE 'DROP INDEX IDX_CLIENTE_COMUNA';    EXCEPTION WHEN OTHERS THEN NULL; END;
@@ -250,7 +246,6 @@ CREATE INDEX IDX_CLIENTE_COMUNA
 CREATE INDEX IDX_CLIENTE_TIPO
     ON CLIENTE (cod_tipo_cliente);
 
--- FK de CLIENTE hacia PROFESION_OFICIO
 CREATE INDEX IDX_CLIENTE_PROFESION
     ON CLIENTE (cod_prof_ofic);
 
